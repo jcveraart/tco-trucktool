@@ -335,3 +335,58 @@ SCHERMEN.kwaliteit = { titel: 'Datakwaliteit', html() {
   </div>
   ${kaart('Gegevens', stats([[fKort(D.gegenereerd), 'opgehaald'], [laatste ? fKort(laatste) : '–', 'laatste gebeurtenis'], [nf.format(D.EV.length), 'gebeurtenissen'], [nf.format(D.SES.size), 'sessies'], [nf.format(D.CALC.length), 'standen van berekeningen'], [nf.format(D.MAILS.length), 'mails'], [nf.format(D.KLIKS.length), 'mailkliks'], [D.dagen + ' dagen', 'geladen']]))}`;
 } };
+
+/* ===================== QR-code van de brievenbuskaart ===================== */
+/* De QR-code opent de site met utm_source=brievenbus; de getypte korte link /kaart/ voegt utm_content=link toe.
+   Een bezoek is een sessie met cookies, of zonder cookies een reeks weergaven met hetzelfde apparaat binnen 30 minuten. */
+const QR_BRON = 'brievenbus';
+const qrVia = p => p && p.utm_source === QR_BRON ? (p.utm_content === 'link' ? 'link' : 'qr') : null;
+const QR_VIA = { qr: 'QR-code', link: 'Getypte link' };
+function qrBezoeken(sel) {
+  const uit = [];
+  for (const s of sel.S) { const via = s.start0 && qrVia(s.start0.p); if (via) uit.push({ id: s.id, t: s.start, d: s.d, h: s.h, via, ses: s, views: s.views.length, sec: s.sec, app: s.app, vw: s.vw, land: s.land, browser: s.browser, os: s.os, calc: s.doelen.has('berekening'), vloot: s.doelen.has('vlootklik') || s.doelen.has('aanvraag') || s.views.some(v => v.naam === 'Vlootanalyse'), route: s.route }); }
+  const open = new Map();
+  for (const e of [...sel.A].sort((a, b) => a.t - b.t)) { const via = qrVia(e.p); if (!via) continue;
+    const k = [via, e.p.vw, e.p.mobile, e.browser, e.os, e.land].join('|'), b = open.get(k);
+    if (b && e.t - b.laatst < 18e5) { b.views++; b.laatst = e.t; if (b.route[b.route.length - 1] !== e.naam) b.route.push(e.naam); continue; }
+    const n = { id: 'a' + (+e.t), t: e.t, laatst: e.t, d: e.d, h: e.h, via, ses: null, views: 1, sec: null, app: e.app, vw: e.p.vw, land: e.land, browser: e.browser, os: e.os, calc: false, vloot: e.naam === 'Vlootanalyse', route: [e.naam] };
+    open.set(k, n); uit.push(n); }
+  for (const b of uit) if (!b.ses && b.route.includes('Vlootanalyse')) b.vloot = true;
+  return uit.sort((a, b) => b.t - a.t);
+}
+SCHERMEN.qr = { titel: 'Brievenbuskaart', menu: 'QR-code', html() {
+  const { B, R: Rk, vorig } = X, Q = qrBezoeken(X), QV = qrBezoeken(vorig), lab = B.b;
+  const qr = Q.filter(b => b.via === 'qr'), link = Q.filter(b => b.via === 'link'), metC = Q.filter(b => b.ses);
+  const calc = Rk.filter(r => r.bron === 'Brievenbuskaart'), calcV = vorig.R.filter(r => r.bron === 'Brievenbuskaart');
+  const vids = new Set(metC.map(b => b.ses.vid)), eerste = new Map();
+  for (const b of metC) { const t = eerste.get(b.ses.vid); if (!t || b.t < t) eerste.set(b.ses.vid, b.t); }
+  const terug = [...vids].filter(v => { const bz = D.BEZ.get(v); return bz && bz.ses.some(s => s.start > eerste.get(v) && !qrVia(s.start0 && s.start0.p)); }).length;
+  const vloot = Q.filter(b => b.vloot).length, vlootV = QV.filter(b => b.vloot).length;
+  const alle = qrBezoeken(selectie(() => true)), totaal = alle.length;
+  const series = [{ naam: 'QR-code', kleur: KLEUR.volt, vals: reeks(B, qr) }, { naam: 'Getypte link', kleur: KLEUR.oranje, vals: reeks(B, link) }];
+  const viaTag = v => `<span class="tag ${v === 'qr' ? 'goed' : 'let'}">${QR_VIA[v]}</span>`;
+  return `<section class="kpis">
+    ${kpi('Bezoeken', nf.format(Q.length), { d: [Q.length, QV.length], spark: reeks(B, Q), sub: totaal !== Q.length ? nf.format(totaal) + ' in totaal' : '' })}
+    ${kpi('Gescand', nf.format(qr.length), { d: [qr.length, QV.filter(b => b.via === 'qr').length], spark: reeks(B, qr) })}
+    ${kpi('Getypt', nf.format(link.length), { d: [link.length, QV.filter(b => b.via === 'link').length], spark: reeks(B, link), kleur: KLEUR.oranje })}
+    ${kpi('Berekeningen', nf.format(calc.length), { d: [calc.length, calcV.length], spark: reeks(B, calc), ga: 'berekeningen' })}
+    ${kpi('Kwam later terug', nf.format(terug), { sub: vids.size ? 'van ' + nf.format(vids.size) + ' bezoekers' : '' })}
+    ${kpi('Naar vlootanalyse', nf.format(vloot), { d: [vloot, vlootV], kleur: KLEUR.blue })}
+  </section>
+  <div class="g21">
+    ${kaart('Bezoeken', staven({ labels: lab, klik: true, h: 260, series }) + legenda(series.map(s => [s.naam, s.kleur])))}
+    ${kaart('Van scan tot aanvraag', Q.length ? trechter([['Bezoek', Q.length], ['Met cookies', metC.length, KLEUR.voltM, 1], ['Calculator bekeken', metC.filter(b => b.route.some(n => n === 'Calculator' || n === 'Uitgebreid')).length], ['Berekening gemaakt', metC.filter(b => b.calc).length], ['Naar vlootanalyse', metC.filter(b => b.vloot).length, KLEUR.voltM, 1], ['Aanvraag verstuurd', metC.filter(b => b.ses.doelen.has('aanvraag')).length, KLEUR.voltM, 1]]) : leeg('Nog niemand via de kaart in deze periode'))}
+  </div>
+  ${tabelKaart('Alle bezoeken', { id: 'qrbezoek', rows: Q, sort: '-0', per: 50, open: b => b.ses ? 's:' + b.id : null, leeg: 'Nog niemand via de kaart in deze periode', zoek: b => [b.app, b.browser, b.os, b.land, b.route.join(' '), b.ses ? wieNaam(b.ses) : ''].join(' '), cols: [
+      { t: 'Wanneer', nw: true, v: b => +b.t, h: b => fKort(b.t) }, { t: 'Via', nw: true, v: b => b.via, h: b => viaTag(b.via) },
+      { t: 'Wie', nw: true, v: b => b.ses ? wieNaam(b.ses) : 'zz', h: b => b.ses ? wieHtml(b.ses) + (F.wie === 'alles' ? ' ' + tagWie(b.ses.klasse) : '') : '<span class="dun">Zonder cookies</span>' },
+      { t: "Pagina's", r: true, v: b => b.views }, { t: 'Tijd', r: true, nw: true, v: b => b.sec, h: b => b.sec == null ? '<span class="dun">–</span>' : duur(b.sec) },
+      { t: 'Route', kl: 'route', h: b => esc(b.route.slice(0, 6).join(' → ') + (b.route.length > 6 ? ' → …' : '')) },
+      { t: 'Deed', v: b => (b.calc ? 2 : 0) + (b.vloot ? 1 : 0), h: b => b.ses ? doelTags(b.ses.doelen) : b.vloot ? '<span class="tag">Vlootanalyse bekeken</span>' : '' },
+      { t: 'Apparaat', nw: true, v: b => b.app, h: b => esc([b.app, b.browser, b.os].filter(Boolean).join(' · ') || '–') }, { t: 'Land', v: b => b.land, h: b => esc(landNaam(b.land) || '') }] })}
+  <div class="g3">
+    ${kaart('Wanneer', weekRooster(Q))}
+    ${kaart('Apparaat', balken(tel(Q, b => b.app), { leeg: 'Geen bezoeken' }) + '<h3>Systeem</h3>' + balken(tel(Q, b => b.os), { max: 5, leeg: 'Onbekend' }))}
+    ${kaart('Eerste pagina daarna', balken(tel(Q.filter(b => b.route.length > 1), b => b.route[1]), { max: 8, leeg: 'Niemand klikte verder' }))}
+  </div>`;
+} };

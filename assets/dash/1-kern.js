@@ -63,6 +63,7 @@ const _bron = h => /google\./.test(h) || h === 'google' ? 'Google' : /bing\./.te
   : /linkedin|lnkd/.test(h) ? 'LinkedIn' : /facebook|fb\./.test(h) ? 'Facebook' : /instagram/.test(h) ? 'Instagram' : /chatgpt|openai/.test(h) ? 'ChatGPT' : /perplexity|claude\.ai|gemini|copilot/.test(h) ? 'AI-assistent' : null;
 const bronNaam = (ref, utm) => {
   if (utm === 'email') return 'E-mailcampagne';
+  if (utm === 'brievenbus') return 'Brievenbuskaart';
   if (utm) return _bron(String(utm).toLowerCase()) || utm;
   if (!ref) return 'Direct';
   const h = ref.replace(/^www\./, '');
@@ -204,7 +205,7 @@ function bouw(raw) {
   /* Scanners laden na hun klik ook de pagina's zelf, zonder cookies en vaak zonder utm: een weergave zonder verwijzer
      binnen 30 s na een scannerklik met dezelfde browser telt als mailscanner. Tijd en laadmeting erven dat. */
   { const sc = KLIKS.filter(k => k.scanner); let i = 0;
-    for (const e of anon) { if (e.p.utm_source !== 'email' && e.p.ref) continue; while (i < sc.length && sc[i].t < e.t - 30000) i++;
+    for (const e of anon) { if (e.p.utm_source !== 'email' && (e.p.ref || e.p.utm_source)) continue; while (i < sc.length && sc[i].t < e.t - 30000) i++;
       for (let j = i; j < sc.length && sc[j].t <= e.t; j++) { const k = sc[j]; if (e.p.utm_source === 'email' || !e.browser || !k.ua || (uaBrowser(k.ua) === e.browser && uaOs(k.ua) === e.os)) { e.scanner = true; break; } } }
     const sleutel = (e, pag) => [pag, e.land, e.browser, e.os].join('|'), perSleutel = groep(anon, e => sleutel(e, e.page));
     for (const [lijst, venster] of [[D.ANONL, 1800e3], [D.ANONP, 120e3]]) for (const e of lijst) { const a = perSleutel.get(sleutel(e, e.p.p || e.page)); if (!a) continue;

@@ -35,6 +35,7 @@ const ICOON = {
   'E-mail': '<rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2.5 4.5 8 9l5.5-4.5"/>',
   Mensen: '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.700 2.600-4 5-4s4.400 1.300 5 4"/>',
   Beheer: '<path d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6"/><circle cx="10" cy="5" r="1.5"/><circle cx="6" cy="11" r="1.5"/>',
+  qr: '<rect x="2.5" y="2.5" width="4" height="4" rx=".6"/><rect x="9.5" y="2.5" width="4" height="4" rx=".6"/><rect x="2.5" y="9.5" width="4" height="4" rx=".6"/><path d="M9.5 9.5h1.5v1.5M13.5 9.5v.01M12 12h1.5v1.5M9.5 13.5h1"/>',
   filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/>',
   kalender: '<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/>',
 };

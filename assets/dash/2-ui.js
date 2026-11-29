@@ -251,7 +251,7 @@ const routeTekst = (s, n = 6) => s.route.slice(0, n).join(' → ') + (s.route.le
 
 /* ===== Navigatie ===== */
 const SCHERMEN = {}; // naam -> { titel, groep, html(), mail?:bool }
-const MENU = [['', ['overzicht']], ['Site', ['verkeer', 'paginas', 'gedrag', 'herkomst', 'techniek']], ['Calculator', ['berekeningen', 'trechter']], ['E-mail', ['campagne', 'verzendingen', 'ontvangers', 'kliks', 'ab']], ['Mensen', ['bezoekers', 'sessies', 'aanvragen']], ['Beheer', ['kwaliteit']]];
+const MENU = [['', ['overzicht']], ['Site', ['verkeer', 'paginas', 'gedrag', 'herkomst', 'techniek']], ['Calculator', ['berekeningen', 'trechter']], ['', ['qr']], ['E-mail', ['campagne', 'verzendingen', 'ontvangers', 'kliks', 'ab']], ['Mensen', ['bezoekers', 'sessies', 'aanvragen']], ['Beheer', ['kwaliteit']]];
 function ga(scherm, open) { const h = '#/' + scherm + (open ? '~' + encodeURIComponent(open) : ''); if (location.hash === h) route(); else location.hash = h; }
 const openen = sleutel => ga(R.scherm, sleutel);
 function route() {
