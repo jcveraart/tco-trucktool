@@ -30,7 +30,7 @@ test('every vehicle family has its own indexable page linked from the category c
   assert.ok(h.includes('>'+shown+'</h1>'),p+' h1');
   assert.match(h,/class="vwrap"><table class="vspec"/,p+' specificaties in scrollbare tabel');
   assert.ok(h.includes(g.top.s[1]),p+' bron');
-  const json=JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.ok(json['@graph'].some(x=>x['@type']==='Vehicle'&&x.name===name),p+' Vehicle-schema');}
+  const json=JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.ok(json['@graph'].some(x=>x['@type']==='Thing'&&x.name===name),p+' model-schema (geen Product)');}
  const cat=read(routes['modellen/bestel'].path);for(const g of modelGroups.filter(g=>g.top.c==='bestel'))assert.ok(cat.includes('href="'+routes['modellen/bestel'].path+g.slug+'/"'),'kaart linkt niet naar '+g.slug);
 });
 test('first paint contains the homepage, local fonts and no unused advertising download',()=>{
